@@ -80,6 +80,7 @@ textfmt     convert coverage data to textual format
 percent     output total percentage of statements covered
 pkglist     output list of package import paths
 func        output coverage profile information for each function
+textorder   output a linker text symbol order from function counters
 merge       merge data files together
 subtract    subtract one set of data files from another set
 intersect   generate intersection of two sets of data files
@@ -105,6 +106,7 @@ const (
 	percentMode   = "percent"
 	pkglistMode   = "pkglist"
 	textfmtMode   = "textfmt"
+	textOrderMode = "textorder"
 	debugDumpMode = "debugdump"
 )
 
@@ -126,6 +128,8 @@ func main() {
 		op = makeDumpOp(debugDumpMode)
 	case textfmtMode:
 		op = makeDumpOp(textfmtMode)
+	case textOrderMode:
+		op = makeTextOrderOp()
 	case percentMode:
 		op = makeDumpOp(percentMode)
 	case funcMode:

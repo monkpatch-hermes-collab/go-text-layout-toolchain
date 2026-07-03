@@ -244,6 +244,10 @@ func TestCovTool(t *testing.T) {
 		t.Parallel()
 		testTextfmt(t, s)
 	})
+	t.Run("TextOrder", func(t *testing.T) {
+		t.Parallel()
+		testTextOrder(t, s)
+	})
 	t.Run("Subtract", func(t *testing.T) {
 		t.Parallel()
 		testSubtract(t, s)
@@ -418,6 +422,37 @@ func testTextfmt(t *testing.T, s state) {
 	if lines[1] != want1 {
 		dumplines(lines[0:10])
 		t.Errorf("textfmt: want %s got %s", want1, lines[1])
+	}
+}
+
+func testTextOrder(t *testing.T, s state) {
+	dargs := []string{"-pkg=" + mainPkgPath, "-i=" + s.outdirs[2] + "," + s.outdirs[3], "-score=max"}
+	lines := runToolOp(t, s, "textorder", dargs)
+	if len(lines) == 0 {
+		t.Fatalf("textorder produced no output")
+	}
+
+	pos := map[string]int{}
+	for i, line := range lines {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if _, dup := pos[line]; dup {
+			t.Fatalf("duplicate textorder entry %q in output:\n%s", line, strings.Join(lines, "\n"))
+		}
+		pos[line] = i
+	}
+	for _, want := range []string{"main.main", "main.first", "main.second", "main.third"} {
+		if _, ok := pos[want]; !ok {
+			t.Fatalf("textorder missing %s in output:\n%s", want, strings.Join(lines, "\n"))
+		}
+	}
+	if _, ok := pos["main.fourth"]; ok {
+		t.Fatalf("textorder unexpectedly emitted uncovered main.fourth in output:\n%s", strings.Join(lines, "\n"))
+	}
+	if pos["main.third"] > pos["main.second"] {
+		t.Fatalf("textorder should rank hotter main.third before main.second; output:\n%s", strings.Join(lines, "\n"))
 	}
 }
 
