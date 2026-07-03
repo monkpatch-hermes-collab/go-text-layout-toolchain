@@ -443,7 +443,7 @@ func testTextOrder(t *testing.T, s state) {
 		}
 		pos[line] = i
 	}
-	for _, want := range []string{"main.main", "main.first", "main.second", "main.third"} {
+	for _, want := range []string{"main.main", "main.first", "main.second", "main.third", "main.(*worker).run"} {
 		if _, ok := pos[want]; !ok {
 			t.Fatalf("textorder missing %s in output:\n%s", want, strings.Join(lines, "\n"))
 		}

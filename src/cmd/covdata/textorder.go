@@ -15,6 +15,7 @@ import (
 	"internal/coverage/pods"
 	"os"
 	"sort"
+	"strings"
 )
 
 var textorderoutflag *string
@@ -243,7 +244,19 @@ func (t *textOrderState) symbolName(funcName string) string {
 	if t.pkgName == "main" {
 		pkgPath = "main"
 	}
-	return pkgPath + "." + funcName
+	return pkgPath + "." + linkerFuncName(funcName)
+}
+
+func linkerFuncName(funcName string) string {
+	// Coverage metadata records pointer receiver methods as "*T.M"; linker
+	// symbols use "(*T).M". Value receiver methods and functions are already
+	// in linker spelling.
+	if strings.HasPrefix(funcName, "*") {
+		if dot := strings.IndexByte(funcName, '.'); dot > 1 {
+			return "(*" + funcName[1:dot] + ")." + funcName[dot+1:]
+		}
+	}
+	return funcName
 }
 
 func (t *textOrderState) Finish() {

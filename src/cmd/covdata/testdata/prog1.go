@@ -33,9 +33,18 @@ func fourth() int {
 	return 99
 }
 
+type worker struct{}
+
+//go:noinline
+func (w *worker) run() int {
+	return 7
+}
+
 func main() {
 	println(dep.Dep1())
 	dep.PDep(2)
+	w := &worker{}
+	println(w.run())
 	if len(os.Args) > 1 {
 		second()
 		third(1)
