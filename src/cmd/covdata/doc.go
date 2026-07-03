@@ -56,22 +56,31 @@ specifics on usage of a given mode):
 	$ go tool cover -html=cov.txt
 	$
 
-5. Merge profiles together:
+5. Convert coverage counters to a linker text symbol order:
+
+	$ go tool covdata textorder -i=profiledir -o=hot.order
+	$ head hot.order
+	main.Hot
+	main.Warm
+	...
+	$
+
+6. Merge profiles together:
 
 	$ go tool covdata merge -i=indir1,indir2 -o=outdir -modpaths=github.com/go-delve/delve
 	$
 
-6. Subtract one profile from another
+7. Subtract one profile from another
 
 	$ go tool covdata subtract -i=indir1,indir2 -o=outdir
 	$
 
-7. Intersect profiles
+8. Intersect profiles
 
 	$ go tool covdata intersect -i=indir1,indir2 -o=outdir
 	$
 
-8. Dump a profile for debugging purposes.
+9. Dump a profile for debugging purposes.
 
 	$ go tool covdata debugdump -i=indir
 	<human readable output>

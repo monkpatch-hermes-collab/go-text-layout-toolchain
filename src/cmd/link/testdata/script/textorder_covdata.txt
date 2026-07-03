@@ -1,0 +1,104 @@
+# Test that go tool covdata textorder can generate a linker -textorder file
+# from runtime coverage data, and that the linker applies it.
+
+[short] skip
+
+# Build an instrumented binary, run it to collect counts, and generate an order.
+go build -cover -covermode=count -coverpkg=. -o cover.exe .
+mkdir cov
+env GOCOVERDIR=cov
+exec ./cover.exe
+go tool covdata textorder -pkg=main -i=cov -o=order.txt
+
+grep '^main.hot$' order.txt
+grep '^main.warm$' order.txt
+! grep '^main.cold$' order.txt
+
+# Build a non-instrumented binary with the generated order and verify symbol
+# addresses follow the hotness order.
+go build -o ordered.exe -ldflags=-textorder=order.txt .
+go tool nm ordered.exe
+cp stdout nm.txt
+go run ./checkorder nm.txt main.hot main.warm main.cold
+exec ./ordered.exe
+
+-- go.mod --
+module main
+
+go 1.20
+
+-- main.go --
+package main
+
+//go:noinline
+func hot() int { return 1 }
+
+//go:noinline
+func warm() int { return 2 }
+
+//go:noinline
+func cold() int { return 3 }
+
+func main() {
+	sum := 0
+	for i := 0; i < 5; i++ {
+		sum += hot()
+	}
+	for i := 0; i < 2; i++ {
+		sum += warm()
+	}
+	if sum == 0 {
+		sum += cold()
+	}
+	println(sum)
+}
+
+-- checkorder/checkorder.go --
+package main
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+)
+
+func main() {
+	if len(os.Args) < 4 {
+		panic("usage: checkorder nm.txt sym...")
+	}
+	f, err := os.Open(os.Args[1])
+	if err != nil {
+		panic(err)
+	}
+	defer f.Close()
+
+	addr := map[string]uint64{}
+	s := bufio.NewScanner(f)
+	for s.Scan() {
+		fields := strings.Fields(s.Text())
+		if len(fields) < 3 {
+			continue
+		}
+		a, err := strconv.ParseUint(fields[0], 16, 64)
+		if err != nil {
+			continue
+		}
+		addr[fields[2]] = a
+	}
+	if err := s.Err(); err != nil {
+		panic(err)
+	}
+	prev := uint64(0)
+	for i, sym := range os.Args[2:] {
+		a, ok := addr[sym]
+		if !ok {
+			panic(fmt.Sprintf("missing symbol %s", sym))
+		}
+		if i > 0 && a <= prev {
+			panic(fmt.Sprintf("symbol %s at %#x not after previous symbol at %#x", sym, a, prev))
+		}
+		prev = a
+	}
+}
